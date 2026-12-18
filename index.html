@@ -1,0 +1,630 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>越南文即時語音 → 繁體中文翻譯</title>
+  <style>
+    :root {
+      --bg: #0b0f17;
+      --surface: #121826;
+      --surface-2: #182235;
+      --border: rgba(148, 163, 184, 0.18);
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --live: #22c55e;
+      --danger: #ef4444;
+      --shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans TC", Roboto, sans-serif;
+      background: radial-gradient(circle at top, #172554 0%, var(--bg) 55%);
+      color: var(--text);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+
+    .app {
+      width: 100%;
+      max-width: 940px;
+      background: rgba(18, 24, 38, 0.92);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      box-shadow: var(--shadow);
+      overflow: hidden;
+      backdrop-filter: blur(12px);
+    }
+
+    .header {
+      padding: 20px 24px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .title-group h1 {
+      margin: 0;
+      font-size: 1.2rem;
+      font-weight: 700;
+      letter-spacing: 0.3px;
+    }
+
+    .title-group p {
+      margin: 4px 0 0;
+      font-size: 0.85rem;
+      color: var(--muted);
+    }
+
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+    }
+
+    button {
+      appearance: none;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 16px;
+      font-size: 0.95rem;
+      font-weight: 600;
+      cursor: pointer;
+      color: var(--text);
+      background: var(--surface-2);
+      transition: transform 0.12s ease, border-color 0.18s ease, box-shadow 0.18s ease;
+    }
+
+    button:hover:not(:disabled) {
+      transform: translateY(-1px);
+      border-color: rgba(248, 250, 252, 0.35);
+    }
+
+    button:active:not(:disabled) {
+      transform: translateY(0);
+    }
+
+    button:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, #0284c7, #2563eb);
+      border-color: transparent;
+    }
+
+    .btn-primary.recording {
+      background: linear-gradient(135deg, #dc2626, #b91c1c);
+      box-shadow: 0 0 0 4px rgba(239, 68, 68, 0.2);
+    }
+
+    .status-bar {
+      padding: 12px 24px;
+      background: rgba(11, 15, 23, 0.65);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 0.9rem;
+    }
+
+    .status-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 999px;
+      background: var(--muted);
+    }
+
+    .dot.live {
+      background: var(--live);
+      box-shadow: 0 0 10px var(--live);
+      animation: pulse 1.3s infinite;
+    }
+
+    .dot.busy {
+      background: var(--accent);
+    }
+
+    .dot.error {
+      background: var(--danger);
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.35; }
+    }
+
+    .metrics {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 16px;
+      color: var(--muted);
+    }
+
+    .metrics span strong {
+      color: var(--text);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .main {
+      padding: 24px;
+      display: grid;
+      gap: 20px;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 18px 20px;
+    }
+
+    .card-label {
+      font-size: 0.8rem;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+      margin-bottom: 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .zh-output {
+      min-height: 150px;
+      font-size: clamp(2.1rem, 4.8vw, 3.5rem);
+      font-weight: 700;
+      line-height: 1.35;
+      color: #ffffff;
+      word-break: break-word;
+      display: flex;
+      align-items: center;
+    }
+
+    .zh-output.placeholder {
+      font-size: 1.15rem;
+      font-weight: 400;
+      color: var(--muted);
+    }
+
+    .vi-output {
+      min-height: 56px;
+      font-size: 1.15rem;
+      line-height: 1.55;
+      color: #e2e8f0;
+      word-break: break-word;
+    }
+
+    .interim {
+      color: var(--muted);
+      font-style: italic;
+    }
+
+    .history-list {
+      display: grid;
+      gap: 10px;
+      max-height: 260px;
+      overflow-y: auto;
+      padding-right: 4px;
+    }
+
+    .history-item {
+      padding: 12px 14px;
+      border-radius: 12px;
+      background: rgba(11, 15, 23, 0.55);
+      border: 1px solid rgba(148, 163, 184, 0.12);
+      display: grid;
+      gap: 4px;
+    }
+
+    .history-zh {
+      font-size: 1.25rem;
+      font-weight: 600;
+      color: #f8fafc;
+    }
+
+    .history-meta {
+      display: flex;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 0.85rem;
+      color: var(--muted);
+    }
+
+    .error-banner {
+      display: none;
+      padding: 12px 16px;
+      border-radius: 12px;
+      background: rgba(239, 68, 68, 0.14);
+      border: 1px solid rgba(239, 68, 68, 0.4);
+      color: #fecaca;
+      font-size: 0.92rem;
+    }
+
+    .error-banner.show {
+      display: block;
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header class="header">
+      <div class="title-group">
+        <h1>越南文即時翻譯 → 繁體中文</h1>
+        <p>Web Speech API (vi-VN) ＋ Google Apps Script 即時字幕</p>
+      </div>
+      <div class="controls">
+        <button id="toggleBtn" class="btn-primary" type="button">開始收音</button>
+        <button id="clearBtn" type="button">清除畫面</button>
+      </div>
+    </header>
+
+    <div class="status-bar">
+      <div class="status-left">
+        <span id="statusDot" class="dot"></span>
+        <span id="statusText">待機中</span>
+      </div>
+      <div class="metrics">
+        <span>翻譯延遲：<strong id="latencyText">-- ms</strong></span>
+        <span>快取筆數：<strong id="cacheCountText">0</strong></span>
+      </div>
+    </div>
+
+    <main class="main">
+      <div id="errorBanner" class="error-banner"></div>
+
+      <section class="card">
+        <div class="card-label">
+          <span>繁體中文翻譯結果（data.zh）</span>
+          <span id="sourceBadge"></span>
+        </div>
+        <div id="zhOutput" class="zh-output placeholder">按下「開始收音」後，請用越南文說話...</div>
+      </section>
+
+      <section class="card">
+        <div class="card-label">
+          <span>即時越南文辨識（vi-VN）</span>
+        </div>
+        <div id="viOutput" class="vi-output"></div>
+      </section>
+
+      <section class="card">
+        <div class="card-label">
+          <span>歷史紀錄</span>
+        </div>
+        <div id="historyList" class="history-list"></div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    const GAS_URL = "YOUR_GAS_URL";
+
+    const DEBOUNCE_MS = 350;
+    const MAX_HISTORY = 20;
+
+    const toggleBtn = document.getElementById("toggleBtn");
+    const clearBtn = document.getElementById("clearBtn");
+    const statusDot = document.getElementById("statusDot");
+    const statusText = document.getElementById("statusText");
+    const latencyText = document.getElementById("latencyText");
+    const cacheCountText = document.getElementById("cacheCountText");
+    const sourceBadge = document.getElementById("sourceBadge");
+    const errorBanner = document.getElementById("errorBanner");
+    const zhOutput = document.getElementById("zhOutput");
+    const viOutput = document.getElementById("viOutput");
+    const historyList = document.getElementById("historyList");
+
+    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    const translationCache = new Map();
+
+    let recognition = null;
+    let isRecording = false;
+    let manualStop = false;
+    let debounceTimer = null;
+    let lastQueuedText = "";
+    let lastCommittedFinal = "";
+    let activeRequestId = 0;
+
+    function showError(message) {
+      errorBanner.textContent = message;
+      errorBanner.classList.add("show");
+    }
+
+    function clearError() {
+      errorBanner.textContent = "";
+      errorBanner.classList.remove("show");
+    }
+
+    function setStatus(mode, text) {
+      statusDot.className = "dot";
+      if (mode === "live") statusDot.classList.add("live");
+      else if (mode === "busy") statusDot.classList.add("busy");
+      else if (mode === "error") statusDot.classList.add("error");
+      statusText.textContent = text;
+    }
+
+    function updateZhDisplay(zh, fromCache = false) {
+      zhOutput.classList.remove("placeholder");
+      zhOutput.textContent = zh;
+      sourceBadge.textContent = fromCache ? "快取命中" : "即時 API";
+    }
+
+    function appendHistory(original, zh, elapsedMs, fromCache) {
+      const item = document.createElement("div");
+      item.className = "history-item";
+
+      const zhEl = document.createElement("div");
+      zhEl.className = "history-zh";
+      zhEl.textContent = zh;
+
+      const metaEl = document.createElement("div");
+      metaEl.className = "history-meta";
+
+      const origEl = document.createElement("span");
+      origEl.textContent = original;
+
+      const infoEl = document.createElement("span");
+      infoEl.textContent = `${fromCache ? "快取" : "API"} · ${Math.round(elapsedMs)} ms`;
+
+      metaEl.append(origEl, infoEl);
+      item.append(zhEl, metaEl);
+      historyList.prepend(item);
+
+      while (historyList.children.length > MAX_HISTORY) {
+        historyList.removeChild(historyList.lastChild);
+      }
+    }
+
+    function fetchJsonp(url, timeoutMs = 10000) {
+      return new Promise((resolve, reject) => {
+        const callbackName = "__gas_jsonp_" + Date.now() + "_" + Math.random().toString(36).slice(2, 8);
+        const script = document.createElement("script");
+        let finished = false;
+
+        const cleanup = () => {
+          if (script.parentNode) script.parentNode.removeChild(script);
+          delete window[callbackName];
+        };
+
+        const timer = setTimeout(() => {
+          if (finished) return;
+          finished = true;
+          cleanup();
+          reject(new Error("JSONP 逾時"));
+        }, timeoutMs);
+
+        window[callbackName] = (data) => {
+          if (finished) return;
+          finished = true;
+          clearTimeout(timer);
+          cleanup();
+          resolve(data);
+        };
+
+        script.onerror = () => {
+          if (finished) return;
+          finished = true;
+          clearTimeout(timer);
+          cleanup();
+          reject(new Error("JSONP 載入失敗"));
+        };
+
+        const sep = url.includes("?") ? "&" : "?";
+        script.src = `${url}${sep}callback=${encodeURIComponent(callbackName)}`;
+        document.body.appendChild(script);
+      });
+    }
+
+    async function translateText(text, isFinal) {
+      const normalized = text.trim();
+      if (!normalized) return;
+
+      if (!GAS_URL || GAS_URL === "https://script.google.com/macros/s/AKfycbzQoC6ixrQ2xNpKCPrKJh2PEuwfLfcGM0hTEzTRwOfskYFu0u018grAiR3iD25_z0gxIw/exec") {
+        showError("請先在程式碼最上方將 GAS_URL 替換為你的 Google Apps Script 網址（結尾為 /exec）。");
+        setStatus("error", "尚未設定 GAS_URL");
+        return;
+      }
+
+      const cacheKey = normalized.toLowerCase();
+      if (translationCache.has(cacheKey)) {
+        const cachedZh = translationCache.get(cacheKey);
+        latencyText.textContent = "0 ms";
+        updateZhDisplay(cachedZh, true);
+        if (isFinal && normalized !== lastCommittedFinal) {
+          lastCommittedFinal = normalized;
+          appendHistory(normalized, cachedZh, 0, true);
+        }
+        return;
+      }
+
+      const requestId = ++activeRequestId;
+      const startTime = performance.now();
+      const endpoint = `${GAS_URL}?text=${encodeURIComponent(normalized)}`;
+
+      setStatus("busy", "翻譯中...");
+
+      try {
+        let data;
+        try {
+          const res = await fetch(endpoint, { method: "GET", cache: "no-store" });
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          data = await res.json();
+        } catch (_fetchErr) {
+          data = await fetchJsonp(endpoint);
+        }
+
+        if (requestId !== activeRequestId) return;
+
+        if (!data || data.status !== "success" || typeof data.zh !== "string") {
+          throw new Error(data && data.message ? data.message : "後端回傳格式不正確");
+        }
+
+        const elapsed = performance.now() - startTime;
+        translationCache.set(cacheKey, data.zh);
+        cacheCountText.textContent = String(translationCache.size);
+        latencyText.textContent = `${Math.round(elapsed)} ms`;
+
+        clearError();
+        updateZhDisplay(data.zh, false);
+        setStatus(isRecording ? "live" : "ready", isRecording ? "收音中（vi-VN）" : "已停止");
+
+        if (isFinal && normalized !== lastCommittedFinal) {
+          lastCommittedFinal = normalized;
+          appendHistory(normalized, data.zh, elapsed, false);
+        }
+      } catch (err) {
+        if (requestId !== activeRequestId) return;
+        showError(`翻譯失敗：${err && err.message ? err.message : err}`);
+        setStatus("error", "翻譯錯誤");
+      }
+    }
+
+    function scheduleTranslation(text, isFinal) {
+      const trimmed = text.trim();
+      if (!trimmed) return;
+
+      clearTimeout(debounceTimer);
+      lastQueuedText = trimmed;
+
+      debounceTimer = setTimeout(() => {
+        translateText(lastQueuedText, isFinal);
+      }, DEBOUNCE_MS);
+    }
+
+    function initRecognition() {
+      if (!SpeechRecognition) {
+        showError("此瀏覽器不支援 Web Speech API，請改用 Chrome 或 Edge（HTTPS 環境）。");
+        toggleBtn.disabled = true;
+        setStatus("error", "不支援語音辨識");
+        return;
+      }
+
+      recognition = new SpeechRecognition();
+      recognition.lang = "vi-VN";
+      recognition.continuous = true;
+      recognition.interimResults = true;
+
+      recognition.onstart = () => {
+        isRecording = true;
+        clearError();
+        toggleBtn.textContent = "停止收音";
+        toggleBtn.classList.add("recording");
+        setStatus("live", "收音中（vi-VN）");
+      };
+
+      recognition.onresult = (event) => {
+        let finalTranscript = "";
+        let interimTranscript = "";
+
+        for (let i = event.resultIndex; i < event.results.length; i++) {
+          const transcript = event.results[i][0].transcript;
+          if (event.results[i].isFinal) {
+            finalTranscript += transcript + " ";
+          } else {
+            interimTranscript += transcript;
+          }
+        }
+
+        const cleanFinal = finalTranscript.trim();
+        const cleanInterim = interimTranscript.trim();
+
+        viOutput.innerHTML = "";
+        if (cleanFinal) {
+          const finalSpan = document.createElement("span");
+          finalSpan.textContent = cleanFinal + " ";
+          viOutput.appendChild(finalSpan);
+        }
+        if (cleanInterim) {
+          const interimSpan = document.createElement("span");
+          interimSpan.className = "interim";
+          interimSpan.textContent = cleanInterim;
+          viOutput.appendChild(interimSpan);
+        }
+
+        if (cleanFinal) {
+          scheduleTranslation(cleanFinal, true);
+        } else if (cleanInterim) {
+          scheduleTranslation(cleanInterim, false);
+        }
+      };
+
+      recognition.onerror = (event) => {
+        if (event.error === "no-speech") return;
+        showError(`語音辨識錯誤：${event.error}`);
+        setStatus("error", `麥克風錯誤：${event.error}`);
+      };
+
+      recognition.onend = () => {
+        isRecording = false;
+        toggleBtn.textContent = "開始收音";
+        toggleBtn.classList.remove("recording");
+
+        if (!manualStop) {
+          try {
+            recognition.start();
+          } catch (_err) {
+            setStatus("ready", "已停止");
+          }
+        } else {
+          setStatus("ready", "已停止");
+        }
+      };
+    }
+
+    toggleBtn.addEventListener("click", () => {
+      if (!recognition) initRecognition();
+      if (!recognition) return;
+
+      if (!isRecording) {
+        manualStop = false;
+        try {
+          recognition.start();
+        } catch (err) {
+          showError(`無法啟動收音：${err && err.message ? err.message : err}`);
+        }
+      } else {
+        manualStop = true;
+        clearTimeout(debounceTimer);
+        recognition.stop();
+      }
+    });
+
+    clearBtn.addEventListener("click", () => {
+      clearTimeout(debounceTimer);
+      lastQueuedText = "";
+      lastCommittedFinal = "";
+      viOutput.textContent = "";
+      historyList.innerHTML = "";
+      sourceBadge.textContent = "";
+      latencyText.textContent = "-- ms";
+      zhOutput.className = "zh-output placeholder";
+      zhOutput.textContent = "按下「開始收音」後，請用越南文說話...";
+      clearError();
+    });
+
+    initRecognition();
+  </script>
+</body>
+</html>
